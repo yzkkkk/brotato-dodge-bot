@@ -1,0 +1,33 @@
+# Python / Virtualenv / Cache
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs & Runtime IPC
+*.log
+.ipc_*
+*.tmp
+
+# Pretrained base weights (auto-downloaded by Ultralytics)
+/yolo11*.pt
+/yolov8*.pt
+
+# Unused larger checkpoint (keep models/brotato_yolo11s.pt tracked)
+models/brotato_yolo11m.pt
+
+# Local training datasets, runs & extracted raw game sprites
+training/dataset/
+training/dataset_v3/
+training/runs/
+training/sprites/
+
+# IDE & OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

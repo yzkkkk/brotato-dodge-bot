@@ -1,0 +1,117 @@
+# 土豆兄弟自动走位助手配置文件
+# 可直接编辑本文件微调识别颜色与走位风格
+
+window:
+  title_keywords:
+    - "Brotato"
+    - "土豆兄弟"
+  require_focus: true          # 仅当游戏窗口处于前台时才发送按键，切屏自动松键防误操作
+  target_fps: 45               # 目标处理帧率（30~60 均可，越高躲弹幕越灵敏）
+  capture_scale: 0.75          # 视觉识别缩放比例（匹配 800px 高清 YOLO11s，细节更清晰）
+
+hotkeys:
+  toggle_bot: "F8"             # 开启 / 暂停自动走位
+  toggle_mode: "F7"            # 切换模式：balanced（平衡模式） / survival（极限生存）
+  toggle_debug: "F6"           # 显示 / 隐藏实时调试窗口
+  quit: "F10"                  # 安全退出程序并松开所有按键
+
+control:
+  enabled_on_start: false      # 启动后默认暂停，进局内按 F8 开启
+  manual_override_pause_sec: 0.0  # >0 时若检测到手动按 WASD 可短暂让权（默认 0 由 F8 显式开关）
+  min_direction_hold_ms: 80    # 方向切换最小保持时间，走位丝滑不抽搐（紧急躲弹自动跳过冷却）
+
+# HUD 屏蔽区域（归一化坐标 [x1, y1, x2, y2]，0~1），防止血条/经验条/计时器干扰视觉识别
+hud_masks:
+  - [0.00, 0.00, 0.22, 0.25]   # 左上角血条、经验条、材料与金币计数
+  - [0.38, 0.00, 0.62, 0.14]   # 顶部波次与倒计时
+  - [0.90, 0.00, 1.00, 0.09]   # 右上角小图标
+
+vision:
+  backend: "auto"              # auto（优先使用训练好的 9 类 YOLO11s 神经视觉模型）/ yolo / hsv
+  yolo_model_path: "models/brotato_yolo11s.pt"
+  yolo_conf: 0.30
+  yolo_imgsz: 800
+
+  # 竞技场边界（外部深色虚空）检测阈值
+  void_max_v: 40
+  void_max_s: 255
+
+  # HSV 颜色阈值（OpenCV 标准：H 0~179, S 0~255, V 0~255）
+  # 1. 红色系（敌方弹幕 + 刷怪红叉，双区间覆盖 H 绕回）
+  red_lower_1: [0, 145, 130]
+  red_upper_1: [11, 255, 255]
+  red_lower_2: [168, 145, 130]
+  red_upper_2: [179, 255, 255]
+
+  # 2. 紫色/淡紫/品红系（土豆兄弟绝大多数怪物主体色）
+  enemy_lower: [115, 30, 30]
+  enemy_upper: [168, 255, 235]
+
+  # 3. 亮绿色系（经验/材料掉落物）
+  material_lower: [42, 115, 110]
+  material_upper: [85, 255, 255]
+
+  # 4. 金黄/橙色系（宝箱、消耗品、特殊掉落）
+  crate_lower: [16, 135, 145]
+  crate_upper: [35, 255, 255]
+
+  # 轮廓面积过滤（基于 960x540 参考分辨率，代码会自动按实际缩放分辨率比例换算）
+  bullet_min_area: 18
+  bullet_max_area: 520
+  bullet_min_circularity: 0.58
+
+  spawn_min_area: 45
+  spawn_max_area: 1600
+  spawn_max_solidity: 0.72
+
+  enemy_min_area: 70
+  enemy_max_area: 18000
+
+  material_min_area: 12
+  material_max_area: 420
+
+  crate_min_area: 55
+  crate_max_area: 1800
+
+  # 玩家排除半径（忽略中心玩家模型自身轮廓）
+  player_exclude_radius_ratio: 0.042
+
+tracker:
+  max_match_distance_px: 55.0  # 相邻帧最大匹配距离（缩放后像素）
+  max_missed_frames: 3         # 目标丢失最多保留帧数
+  velocity_smoothing: 0.55     # 速度指数平滑系数（越大响应越快）
+
+steering:
+  mode: "balanced"             # balanced（平衡：躲避优先+安全捡材料）或 survival（纯生存）
+  # 归一化空间参数（相对画面短边高度 H）
+  player_speed_norm: 0.34      # 估算玩家移速（画面高度/秒），用于轨迹前瞻预测
+  lookahead_times: [0.08, 0.18, 0.30]
+
+  # 危险权重
+  bullet_weight: 9.5           # 敌方弹幕权重（最高优先级）
+  bullet_safe_dist: 0.14       # 弹幕安全距离（相对画面高度）
+  bullet_path_bonus: 2.2       # 弹幕轨迹预测加权（迫使垂直侧移躲弹）
+
+  enemy_weight: 5.5            # 怪物躲避权重
+  enemy_safe_dist: 0.22        # 怪物警戒距离
+  enemy_panic_dist: 0.10       # 贴脸极危距离（触发紧急规避）
+
+  spawn_weight: 3.8            # 刷怪红叉躲避权重
+  spawn_safe_dist: 0.15
+
+  wall_weight: 7.0             # 墙壁斥力权重（远离边缘，保持在地图中圈绕行）
+  wall_margin: 0.21            # 距离墙面开始切向绕行/回中的边距
+  corner_escape_weight: 3.6    # 防卡墙角：同时靠近两面墙时强力斜向脱困
+
+  crowd_cone_weight: 1.6       # 前方扇区怪物密度惩罚（避免往怪堆里钻）
+  center_pull_weight: 0.35     # 轻微回中趋势，便于绕圈风筝
+
+  # 收益权重（平衡模式）
+  material_weight: 2.1         # 捡绿色材料意愿（安全时沿绕图路线顺手收割）
+  crate_weight: 3.6            # 捡宝箱/治疗果意愿（低血量时自动大幅提升）
+  pickup_max_dist: 0.42        # 超过该距离的掉落物不主动去追
+  pickup_danger_suppress: 1.8  # 当当前位置危险度高于该阈值时，自动压制捡材料冲动，保命优先
+
+  # 方向平滑与防抖
+  inertia_bonus: 0.58          # 保持当前方向的惯性奖励，避免高频抽搐原地晃动
+  idle_danger_threshold: 0.22  # 周围非常安全且无近处材料时允许原地停顿

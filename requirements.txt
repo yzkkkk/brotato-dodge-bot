@@ -1,0 +1,8 @@
+opencv-python>=4.10.0
+numpy>=2.0.0
+mss>=9.0.1
+PyYAML>=6.0.2
+pytest>=8.3.0
+customtkinter>=5.2.0
+pillow>=10.0.0
+ultralytics>=8.3.0
